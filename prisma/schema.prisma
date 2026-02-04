@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  image     String?
+  order     Int       @default(0)
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Product {
+  id           String    @id @default(cuid())
+  name         String
+  slug         String    @unique
+  description  String?
+  price        Float
+  image        String?
+  available    Boolean   @default(true)
+  categoryId   String
+  category     Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  order        Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Customer {
+  id            String    @id @default(cuid())
+  name          String
+  phone         String    @unique
+  totalOrders   Int       @default(0)
+  totalSpent    Float     @default(0)
+  averageTicket Float     @default(0)
+  lastOrderAt   DateTime?
+  status        String    @default("active") // active, inactive, vip, sundayRegular
+  orders        Order[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Order {
+  id             String    @id @default(cuid())
+  customerName   String
+  customerPhone  String
+  customerId     String?
+  customer       Customer? @relation(fields: [customerId], references: [id])
+  customerAddress String?
+  items          String    // JSON array of { productId, name, quantity, price }
+  total          Float
+  status         String    @default("pending") // pending, confirmed, delivered, cancelled
+  notes          String?
+  couponCode     String?
+  discountApplied Float    @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Coupon {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  discount  Float    // percentual 0-100 ou valor fixo (definido por type)
+  type      String   @default("percent") // percent, fixed
+  expiresAt DateTime?
+  uses      Int      @default(0)
+  maxUses   Int?     // null = ilimitado
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MessageLog {
+  id        String   @id @default(cuid())
+  phone     String
+  message   String
+  sentAt    DateTime @default(now())
+  status    String   @default("sent") // sent, failed, pending
+  kind      String?   // post_sale, campaign, automation_sunday, etc.
+  orderId   String?
+  createdAt DateTime @default(now())
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String   // em produção usar hash (bcrypt)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
